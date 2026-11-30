@@ -88,6 +88,7 @@ const server = createServer(async (req, res) => {
       return;
     }
     if (req.method === "POST" && ["/api/activity/ping","/api/activity/event"].includes(url.pathname)) {
+      if (!checkRateLimit(req)) { send(res, 429, { error: "Activity rate limit reached. Try again shortly." }); return; }
       try {
         const body = await readJson(req);
         const result = url.pathname.endsWith("/ping") ? pingActivity(body) : recordActivity(body);
