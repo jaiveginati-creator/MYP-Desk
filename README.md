@@ -63,3 +63,11 @@ These tests cover local fallback actions, note-grounded question matching, unkno
 ## Frontend validation
 
 Pull requests run a Chromium smoke test that checks inline JavaScript syntax, app startup, French course navigation, both six-unit pathways, and the listening/speaking controls.
+
+## Activity dashboard
+
+The Activity page displays anonymous nickname-based presence and a seven-day leaderboard. It records subject-page visits and selected study/practice button actions; time on an open tab is not scored. The browser stores a generated ID and chosen display name locally. Students should use a nickname, not an email address or school ID.
+
+The current activity store is in server memory, so presence and rankings are shared while the Render process is running but reset on a server restart or redeploy. A persistent database and real account sign-in would be needed for durable cross-device profiles; this initial feature intentionally does not pretend those exist.
+
+Run its checks with `npm run test:activity`.
