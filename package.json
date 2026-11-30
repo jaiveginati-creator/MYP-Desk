@@ -8,6 +8,8 @@
   },
   "scripts": {
     "start": "node server.js",
-    "test:science": "node tests/science-api.test.mjs"
+    "test:science": "node tests/science-api.test.mjs",
+    "test:activity": "node --test tests/activity.test.mjs",
+    "test": "node --test tests/*.test.mjs"
   }
 }

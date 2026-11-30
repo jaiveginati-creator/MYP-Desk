@@ -1,5 +1,6 @@
 import { createServer } from "node:http";
 import aiHandler from "./api/ai.js";
+import { pingActivity, recordActivity, getActivitySnapshot } from "./api/activity.js";
 
 const PORT = Number(process.env.PORT) || 3001;
 const MAX_BODY_BYTES = 1024 * 1024;
@@ -77,6 +78,28 @@ const server = createServer(async (req, res) => {
   const url = new URL(req.url || "/", "http://localhost");
   if (req.method === "GET" && url.pathname === "/health") {
     send(res, 200, { ok: true, service: "myp-desk-groq-api" });
+    return;
+  }
+
+  if (url.pathname.startsWith("/api/activity")) {
+    if (req.method === "GET" && url.pathname === "/api/activity/leaderboard") {
+      const me = url.searchParams.get("me") || "";
+      send(res, 200, getActivitySnapshot(me));
+      return;
+    }
+    if (req.method === "POST" && ["/api/activity/ping","/api/activity/event"].includes(url.pathname)) {
+      if (!checkRateLimit(req)) { send(res, 429, { error: "Activity rate limit reached. Try again shortly." }); return; }
+      try {
+        const body = await readJson(req);
+        const result = url.pathname.endsWith("/ping") ? pingActivity(body) : recordActivity(body);
+        send(res, result.ok ? 200 : 400, result);
+      } catch (error) {
+        send(res, error.status || 500, { error: error.message || "Activity request failed." });
+      }
+      return;
+    }
+    res.setHeader("Allow", "GET, POST, OPTIONS");
+    send(res, 405, { error: "Method not allowed." });
     return;
   }
 
