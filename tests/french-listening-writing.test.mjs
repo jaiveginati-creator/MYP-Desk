@@ -24,4 +24,5 @@ test("French listening and writing use dedicated Groq AI actions", async () => {
   assert.match(api, /exactly TWO short-answer questions/);
   assert.match(api, /formative feedback on this original French paragraph/);
   assert.match(api, /four multiple-choice and two short questions/);
+  assert.match(api, /else if \(!\["french_listening", "french_listening_mark", "french_writing_prompt", "french_writing_mark"/, "dedicated AI prompts must not fall through to generic note actions");
 });
