@@ -226,7 +226,9 @@ try {
   const compoundAnswer = await page.locator("[data-deck-root=emconj-passeCompose] .fd-answer").textContent();
   if (!compoundAnswer.includes("j'ai parlé")) throw new Error("The passé composé tab should show the selected verb's conjugation.");
   await page.locator('[data-french-skill-tab="grammar"]').click();
-  if (await page.locator(".grammar-lesson-body > p").first().textContent().then(x => x.length) < 180) throw new Error("Grammar lessons should include full explanations.");
+  if (await page.locator(".grammar-rule-summary > p").first().textContent().then(x => x.length) < 180) throw new Error("Grammar lessons should include full explanations.");
+  if (await page.locator(".grammar-ai-tools [data-grammar-ai-practice]").count() < 10) throw new Error("Each French grammar topic should offer AI-generated practice.");
+  if (await page.locator(".grammar-ai-tools [data-grammar-ai-explain]").count() < 10) throw new Error("Each French grammar topic should offer an AI explanation.");
   await page.locator('[data-french-skill-tab="reading"]').click();
   if (await page.locator(".reading-ai:visible").count() !== 1) throw new Error("French should show the AI Reading Studio when its tab is selected.");
   await page.locator('[data-french-skill-tab="eassessment"]').click();
