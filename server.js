@@ -1,6 +1,7 @@
 import { createServer } from "node:http";
 import aiHandler from "./api/ai.js";
-import { pingActivity, recordActivity, getActivitySnapshot } from "./api/activity.js";
+import { pingActivity, recordActivity, getActivitySnapshot, getDevActivity } from "./api/activity.js";
+import { createDevSession, verifyDevSession } from "./api/dev-auth.js";
 
 const PORT = Number(process.env.PORT) || 3001;
 const MAX_BODY_BYTES = 1024 * 1024;
@@ -26,7 +27,7 @@ function applyCors(req, res) {
     res.setHeader("Access-Control-Allow-Origin", origin);
     res.setHeader("Vary", "Origin");
     res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS, GET");
-    res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+    res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
     res.setHeader("Access-Control-Max-Age", "86400");
     return true;
   }
@@ -82,6 +83,17 @@ const server = createServer(async (req, res) => {
   }
 
   if (url.pathname.startsWith("/api/activity")) {
+    if (req.method === "POST" && url.pathname === "/api/activity/dev/login") {
+      if (!checkRateLimit(req)) { send(res, 429, { error: "Too many login attempts. Wait a minute." }); return; }
+      try { const body = await readJson(req); const result = createDevSession(body.password); send(res, result.ok ? 200 : (result.status || 401), result); }
+      catch (error) { send(res, error.status || 500, { error: error.message || "Login failed." }); }
+      return;
+    }
+    if (req.method === "GET" && url.pathname === "/api/activity/dev/snapshot") {
+      const bearer = String(req.headers.authorization || "").replace(/^Bearer\s+/i, "");
+      if (!verifyDevSession(bearer)) { send(res, 401, { error: "Owner authentication required." }); return; }
+      send(res, 200, getDevActivity()); return;
+    }
     if (req.method === "GET" && url.pathname === "/api/activity/leaderboard") {
       const me = url.searchParams.get("me") || "";
       send(res, 200, getActivitySnapshot(me));
