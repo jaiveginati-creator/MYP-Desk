@@ -30,6 +30,7 @@ export function getActivitySnapshot(me, now=Date.now()) {
   const week=now-7*24*60*60*1000;
   const totals=new Map();
   for(const e of events)if(e.at>=week){const t=totals.get(e.id)||{points:0,studyPages:0,studyActions:0};if(e.kind==="study_page"){t.points+=2;t.studyPages++;}else{t.points+=5;t.studyActions++;}totals.set(e.id,t);}
+  for (const [id, user] of users) if (!totals.has(id)) totals.set(id, {points:0,studyPages:0,studyActions:0});
   const leaderboard=[...totals.entries()].map(([id,t])=>({id,name:users.get(id)?.name||"Learner",...t})).sort((a,b)=>b.points-a.points||a.name.localeCompare(b.name)).slice(0,20);
   const online=[...users.values()].filter(u=>now-u.lastSeen<ACTIVE_MS).sort((a,b)=>b.lastSeen-a.lastSeen).slice(0,60).map(u=>({id:u.id,name:u.name,page:u.page}));
   const mine=leaderboard.find(x=>x.id===me);
