@@ -209,6 +209,7 @@ try {
   if (await page.locator(".fu-unit").count() !== 6) throw new Error("Capable curriculum should retain all six worlds.");
   await page.locator('[data-fu-unit="4"]').click();
   if (await page.locator(".fu-lesson").count() !== 6) throw new Error("Capable careers unit should preserve its six-week sequence.");
+  await page.locator('[data-fu-done="0"][data-fu-u="4"]').click();
   const xpBefore = await page.locator(".fu-stat strong").first().textContent();
   await page.locator('[data-fu-ch="1"][data-fu-u="4"]').click();
   await page.locator("[data-fu-answer]").fill("Je voudrais apprendre un métier intéressant et aider les autres.");
