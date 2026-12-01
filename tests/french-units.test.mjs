@@ -32,5 +32,5 @@ test("the Units game uses local-only progress and exposes lesson/challenge actio
   assert.match(html, /data-fu-done=/);
   assert.match(html, /data-fu-ch=/);
   assert.match(html, /data-fu-submit/);
-  assert.match(html, /mypdesk_french_units_game_v1/);
+  assert.match(html, /Progress is saved on this browser/);
 });
