@@ -468,7 +468,7 @@ export default async function handler(req, res) {
     body: cleanText(note && note.body, MAX_NOTES_CHARS)
   })).filter(note => note.body) : [];
   const totalChars = notes.reduce((sum, note) => sum + note.title.length + note.body.length, 0);
-  if (!notes.length && !["explain", "ask", "reading", "eassessment", "eassessment_mark", "english_eassessment", "english_eassessment_mark", "science_eassessment", "science_eassessment_mark", "science_lesson", "math_lesson", "math_eassessment", "math_eassessment_mark", "is_eassessment"].includes(action)) return send(res, 400, { error: "Select at least one non-empty note for this tool." });
+  if (!notes.length && !["explain", "ask", "reading", "french_listening", "french_listening_mark", "french_writing_prompt", "french_writing_mark", "eassessment", "eassessment_mark", "english_eassessment", "english_eassessment_mark", "science_eassessment", "science_eassessment_mark", "science_lesson", "math_lesson", "math_eassessment", "math_eassessment_mark", "is_eassessment"].includes(action)) return send(res, 400, { error: "Select at least one non-empty note for this tool." });
   if (totalChars > MAX_NOTES_CHARS) return send(res, 413, { error: "The selected notes are too long. Select fewer notes and try again." });
   if (!["explain", "summarise", "flashcards", "study-guide", "ask", "quiz", "reading", "eassessment", "eassessment_mark", "english_eassessment", "english_eassessment_mark", "science_eassessment", "science_eassessment_mark", "science_lesson", "math_lesson", "math_eassessment", "math_eassessment_mark", "is_eassessment"].includes(action)) {
     return send(res, 400, { error: "Unknown AI action." });
@@ -513,6 +513,33 @@ Use the task fulfilment, clarity, organization, vocabulary range, grammatical co
   }
 
 
+
+  if(action==="french_listening"){
+    const level=["Emergent","Capable","Proficient"].includes(body.level)?body.level:"Emergent";
+    const topic=cleanText(body.topic,160)||"everyday life";
+    userContent=`Create an original French listening comprehension exercise for an MYP student at ${level} level on the topic "${topic}". Produce a natural spoken French passage (about 100–160 words for Emergent, 150–210 for Capable, 190–250 for Proficient) and exactly SIX questions: exactly FOUR multiple-choice questions with four distinct options each, and exactly TWO short-answer questions. Questions must test different explicit details and simple inference. Use French for the passage and questions; use English for explanations. Return ONLY JSON: {"title":"...","topic":"...","passage":"...","questions":[{"type":"mcq","question":"...","options":["...","...","...","..."],"answer":"...","correctIndex":0,"acceptedAnswers":[],"explanation":"..."},{"type":"short","question":"...","options":[],"answer":"...","correctIndex":-1,"acceptedAnswers":["...","..."],"explanation":"..."}]}. Include exactly four mcq and two short questions. Keep the passage and answers accurate and internally consistent. Do not reveal answers in the passage title or questions.`;
+    responseFormat={type:"json_object"};
+  }
+  if(action==="french_listening_mark"){
+    const level=["Emergent","Capable","Proficient"].includes(body.level)?body.level:"Emergent";
+    const items=Array.isArray(body.answers)?body.answers.slice(0,6):[];
+    if(items.length!==6)return send(res,400,{error:"Submit all six listening answers before marking."});
+    userContent=`Mark this student's French listening comprehension practice at ${level} level. For each item compare the student's response with the expected answer and accepted equivalents. Be generous with minor spelling/accents if the meaning is clear. Give one mark per question, maximum 6. Do not invent facts. Return concise feedback in English. Items: ${JSON.stringify(items.map((item,i)=>({number:i+1,question:cleanText(item.question,500),expected:cleanText(item.expected,500),acceptedAnswers:Array.isArray(item.acceptedAnswers)?item.acceptedAnswers.map(x=>cleanText(x,250)).slice(0,6):[],response:cleanText(item.response,1000)})))}. Return ONLY JSON: {"score":0,"maxScore":6,"results":[{"correct":true,"feedback":"..."}],"overallFeedback":"..."}. Return exactly six results in order.`;
+    responseFormat={type:"json_object"};
+  }
+  if(action==="french_writing_prompt"){
+    const level=["Emergent","Capable","Proficient"].includes(body.level)?body.level:"Emergent";
+    const topic=cleanText(body.topic,160)||"everyday life";
+    userContent=`Create ONE original MYP French paragraph-writing practice prompt for a student at ${level} level on "${topic}". The student should write one connected paragraph in French, not a list. Make the task clear and achievable. Include a realistic situation, audience, purpose, a suitable word target (Emergent 60–90, Capable 90–130, Proficient 120–160 words), and 3–5 helpful content points. Do not write the student's paragraph or model answer. Return ONLY JSON: {"title":"...","prompt":"...","audience":"...","purpose":"...","wordTarget":"...","contentPoints":["..."],"topic":"..."}. Keep language age-appropriate and vary the task.`;
+    responseFormat={type:"json_object"};
+  }
+  if(action==="french_writing_mark"){
+    const level=["Emergent","Capable","Proficient"].includes(body.level)?body.level:"Emergent";
+    const task=cleanText(body.writingTask,1800),response=cleanText(body.response,12000);
+    if(!task||response.length<20)return send(res,400,{error:"Write your French paragraph before requesting feedback."});
+    userContent=`Give formative feedback on this original French paragraph-writing practice at ${level} level. Task: ${task}. Student paragraph: ${response}. Assess task fulfilment, clarity, paragraph structure, vocabulary range, verb tense use, grammar, agreements, spelling and whether the paragraph is connected and understandable. Do not reward length alone or invent errors. Identify a few specific strengths and corrections, quote only short snippets, and give one improved example sentence (not a complete replacement paragraph). Feedback must be entirely in English except French examples. This is practice feedback, not an official IB mark. Give a fair score out of 24. Return ONLY JSON: {"score":0,"strengths":["..."],"improvements":["..."],"feedback":"...","correctedExamples":["..."],"nextStep":"..."}.`;
+    responseFormat={type:"json_object"};
+  }
 
   if(action==="math_lesson"){
     const level=["MYP 4","MYP 4–5","MYP 5"].includes(body.level)?body.level:"MYP 4";
@@ -767,6 +794,34 @@ Assess only what the response demonstrates. Use age-appropriate, constructive En
       break;
     }
 
+
+    if(action==="french_listening"){
+      const data=parseJson(content);
+      if(!data||typeof data.passage!=="string"||!Array.isArray(data.questions)||data.questions.length!==6)throw new Error("The AI returned an incomplete listening exercise.");
+      const questions=data.questions.map((q,i)=>{
+        const type=q.type==="mcq"?"mcq":"short",options=Array.isArray(q.options)?q.options.map(x=>String(x).trim()).slice(0,4):[];
+        if(!String(q.question||"").trim()||!String(q.answer||"").trim())throw new Error("Listening question "+(i+1)+" is incomplete.");
+        if(type==="mcq"&&(options.length!==4||new Set(options).size!==4||!Number.isInteger(Number(q.correctIndex))||Number(q.correctIndex)<0||Number(q.correctIndex)>3))throw new Error("A multiple-choice listening question is invalid.");
+        return {type,question:String(q.question).slice(0,700),options,answer:String(q.answer).slice(0,500),correctIndex:type==="mcq"?Number(q.correctIndex):-1,acceptedAnswers:Array.isArray(q.acceptedAnswers)?q.acceptedAnswers.map(String).slice(0,6):[],explanation:String(q.explanation||"").slice(0,1000)};
+      });
+      if(questions.filter(q=>q.type==="mcq").length!==4||questions.filter(q=>q.type==="short").length!==2)throw new Error("The listening exercise must contain four multiple-choice and two short-answer questions.");
+      return send(res,200,{exercise:{title:String(data.title||"French listening practice").slice(0,160),topic:String(data.topic||"").slice(0,120),passage:data.passage.slice(0,9000),questions},provider:"groq",model:process.env.GROQ_MODEL||DEFAULT_MODEL});
+    }
+    if(action==="french_listening_mark"){
+      const data=parseJson(content),items=Array.isArray(data.results)?data.results.slice(0,6):[];
+      if(items.length!==6||!Number.isFinite(Number(data.score)))throw new Error("The AI returned incomplete listening feedback.");
+      return send(res,200,{assessment:{score:Math.max(0,Math.min(6,Number(data.score))),maxScore:6,results:items.map(x=>({correct:Boolean(x.correct),feedback:String(x.feedback||"").slice(0,500)})),overallFeedback:String(data.overallFeedback||"").slice(0,2000)},provider:"groq",model:process.env.GROQ_MODEL||DEFAULT_MODEL});
+    }
+    if(action==="french_writing_prompt"){
+      const data=parseJson(content);
+      if(!data||!String(data.prompt||"").trim())throw new Error("The AI returned an incomplete writing prompt.");
+      return send(res,200,{prompt:{title:String(data.title||"French paragraph").slice(0,160),prompt:String(data.prompt).slice(0,1400),audience:String(data.audience||"").slice(0,180),purpose:String(data.purpose||"").slice(0,180),wordTarget:String(data.wordTarget||"60–90 words").slice(0,60),contentPoints:Array.isArray(data.contentPoints)?data.contentPoints.map(String).slice(0,5):[],topic:String(data.topic||"").slice(0,120)},provider:"groq",model:process.env.GROQ_MODEL||DEFAULT_MODEL});
+    }
+    if(action==="french_writing_mark"){
+      const data=parseJson(content);
+      if(!data||!Number.isFinite(Number(data.score)))throw new Error("The AI returned invalid French writing feedback.");
+      return send(res,200,{assessment:{score:Math.max(0,Math.min(24,Number(data.score))),maxScore:24,strengths:Array.isArray(data.strengths)?data.strengths.map(String).slice(0,5):[],improvements:Array.isArray(data.improvements)?data.improvements.map(String).slice(0,5):[],feedback:String(data.feedback||"").slice(0,3000),correctedExamples:Array.isArray(data.correctedExamples)?data.correctedExamples.map(String).slice(0,4):[],nextStep:String(data.nextStep||"").slice(0,800)},provider:"groq",model:process.env.GROQ_MODEL||DEFAULT_MODEL});
+    }
 
     if(action==="math_lesson"){
       return send(res,200,{lesson:validateMathLesson(parseJson(content)),provider:"groq",model:process.env.GROQ_MODEL||DEFAULT_MODEL});
