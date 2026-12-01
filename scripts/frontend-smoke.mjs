@@ -208,7 +208,8 @@ try {
     if (await page.locator('[data-skill-panel]:visible').count() !== 1) throw new Error("Only the selected French skill tab should be visible.");
   }
   await page.locator('[data-french-skill-tab="vocabulary"]').click();
-  if (await page.locator(".french-resource").count() !== 5) throw new Error("French workspace should have five study sections including e-assessment preparation.");
+  if (await page.locator(".french-resource").count() !== 7) throw new Error("French workspace should have seven study sections including listening, writing and e-assessment preparation.");
+  for (const skill of ["listening", "writing"]) if (await page.locator(`[data-french-skill-tab="${skill}"]`).count() !== 1) throw new Error(`French ${skill} tab is missing.`);
   if (await page.locator('[data-french-skill-tab="units"]').count() !== 1) throw new Error("French workspace should add a Units tab.");
   await page.locator('[data-french-skill-tab="units"]').click();
   await page.locator(".fu-game").waitFor({state:"visible"});
@@ -267,15 +268,16 @@ try {
   if (!(await page.locator(".fd-card").first().evaluate(el => el.classList.contains("flipped")))) throw new Error("Flashcard should flip to reveal its answer.");
   await page.locator("[data-french-rate=known]").first().click();
   if (!(await page.locator(".fd-progress").first().textContent()).includes("1 KNOWN")) throw new Error("Flashcard self-rating should update progress.");
-  if (await page.locator("[data-listen], [data-speak]").count() !== 0) throw new Error("Listening and speaking should be deferred.");
+  if (await page.locator("[data-speak]").count() !== 0) throw new Error("Speaking should remain deferred until its own feature is added.");
   await page.locator('#navigation [data-page="french-capable"]').click();
   await page.getByRole("heading", { name: "Capable–Proficient." }).waitFor();
-  if (await page.locator(".french-resource").count() !== 5) throw new Error("Capable–Proficient should also have five study sections.");
-  if (await page.locator(".reading-ai").count() !== 1) throw new Error("Capable–Proficient should also have an AI Reading Studio.");
+  if (await page.locator(".french-resource").count() !== 7) throw new Error("Capable–Proficient should also have seven study sections.");
+  if (await page.locator(".reading-ai").count() !== 3) throw new Error("Capable–Proficient should have AI Reading, Listening and Writing studios.");
+  for (const skill of ["listening", "writing"]) if (await page.locator(`[data-french-skill-tab="${skill}"]`).count() !== 1) throw new Error(`Capable–Proficient French ${skill} tab is missing.`);
   const spacing=await page.locator("#pageContent").evaluate(el => getComputedStyle(el).paddingTop);
   if (parseFloat(spacing)<40) throw new Error("Study page spacing was not increased.");
   if (errors.length) throw new Error("Browser runtime errors: " + errors.join(" | "));
-  console.log("PASS: startup, subject navigation, 5,000 vocabulary cards, 2,500+ verbs across five tenses, conjugation search, 50 grammar lessons, flashcards, AI Reading Studio, responsive layout.");
+  console.log("PASS: startup, subject navigation, 5,000 vocabulary cards, 2,500+ verbs across five tenses, conjugation search, 50 grammar lessons, flashcards, AI Reading, Listening and Writing Studios, responsive layout.");
 } finally {
   await browser.close();
 }
