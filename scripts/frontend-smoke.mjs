@@ -200,6 +200,22 @@ try {
   }
   await page.locator('[data-french-skill-tab="vocabulary"]').click();
   if (await page.locator(".french-resource").count() !== 5) throw new Error("French workspace should have five study sections including e-assessment preparation.");
+  if (await page.locator('[data-french-skill-tab="units"]').count() !== 1) throw new Error("French workspace should add a Units tab.");
+  await page.locator('[data-french-skill-tab="units"]').click();
+  await page.locator(".fu-game").waitFor({state:"visible"});
+  if (await page.locator(".fu-unit").count() !== 6) throw new Error("French Units campaign should show all six curriculum worlds.");
+  if (await page.locator("[data-fu-level]").count() !== 2) throw new Error("French Units should offer Emergent and Capable levels.");
+  await page.locator('[data-fu-level="capable"]').click();
+  if (await page.locator(".fu-unit").count() !== 6) throw new Error("Capable curriculum should retain all six worlds.");
+  await page.locator('[data-fu-unit="4"]').click();
+  if (await page.locator(".fu-lesson").count() !== 6) throw new Error("Capable careers unit should preserve its six-week sequence.");
+  const xpBefore = await page.locator(".fu-stat strong").first().textContent();
+  await page.locator('[data-fu-ch="1"][data-fu-u="4"]').click();
+  await page.locator("[data-fu-answer]").fill("Je voudrais apprendre un métier intéressant et aider les autres.");
+  await page.locator("[data-fu-submit]").click();
+  const xpAfter = await page.locator(".fu-stat strong").first().textContent();
+  if (Number(xpAfter) !== Number(xpBefore) + 15) throw new Error("French challenge should award XP and update the game HUD.");
+  await page.locator('[data-french-skill-tab="vocabulary"]').click();
   if (await page.locator(".fd-card").count() !== 3) throw new Error("French workspace should render vocabulary, conjugation and grammar decks.");
   if (await page.locator(".fd-progress").count() !== 3) throw new Error("Each French flashcard deck should show progress.");
   if (await page.locator(".grammar-lesson").count() !== 50) throw new Error("French grammar should contain exactly 50 expandable lessons.");
