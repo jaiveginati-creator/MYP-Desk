@@ -41,6 +41,15 @@ try {
   page.on("pageerror", error => errors.push(error.message));
   await page.goto(pathToFileURL(process.cwd() + "/index.html").href);
   await page.locator("#pageContent .home-shell").waitFor();
+  await page.locator("#nameSetup").waitFor({state:"visible"});
+  await page.locator("#nameSetupInput").fill("Smoke Tester");
+  await page.locator("#nameSetupForm button[type=submit]").click();
+  await page.locator("#nameSetup").waitFor({state:"hidden"});
+  const savedProfile = await page.evaluate(() => JSON.parse(localStorage.getItem("mypdesk.activity.v1") || "{}"));
+  if (savedProfile.name !== "Smoke Tester" || !savedProfile.id) throw new Error("First-visit name should be saved with a stable learner ID.");
+  await page.reload();
+  await page.locator("#pageContent .home-shell").waitFor();
+  if (await page.locator("#nameSetup").isVisible()) throw new Error("Returning visitors should not be prompted for their name again.");
   if (await page.locator("#pageContent .overview-card").count() !== 5) throw new Error("Home page should render five subject cards.");
   await page.locator('#navigation [data-page="subjects"]').click();
   await page.getByRole("heading", { name: "All subjects." }).waitFor();
