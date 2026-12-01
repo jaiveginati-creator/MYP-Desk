@@ -208,7 +208,8 @@ try {
     if (await page.locator('[data-skill-panel]:visible').count() !== 1) throw new Error("Only the selected French skill tab should be visible.");
   }
   await page.locator('[data-french-skill-tab="vocabulary"]').click();
-  if (await page.locator(".french-resource").count() !== 5) throw new Error("French workspace should have five study sections including e-assessment preparation.");
+  if (await page.locator(".french-resource").count() !== 7) throw new Error("French workspace should have seven study sections including listening, writing and e-assessment preparation.");
+  for (const skill of ["listening", "writing"]) if (await page.locator(`[data-french-skill-tab="${skill}"]`).count() !== 1) throw new Error(`French ${skill} tab is missing.`);
   if (await page.locator('[data-french-skill-tab="units"]').count() !== 1) throw new Error("French workspace should add a Units tab.");
   await page.locator('[data-french-skill-tab="units"]').click();
   await page.locator(".fu-game").waitFor({state:"visible"});
