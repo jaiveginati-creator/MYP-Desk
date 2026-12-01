@@ -17,12 +17,12 @@
     busy = true;
     post("/ping", {id:profile.id,name:safeName(profile.name),page:lastPage,clientTime:Date.now()}).finally(()=>busy=false);
   };
-  const event = (kind) => hasName ? post("/event", {id:profile.id,name:safeName(profile.name),kind}) : Promise.resolve(null);
+  const event = (kind, label) => hasName ? post("/event", {id:profile.id,name:safeName(profile.name),kind,label}) : Promise.resolve(null);
   const trackPage = (page) => {
     if (!page || page === lastPage) return;
     lastPage = page; pageStart = Date.now();
     if (["home","subjects","activity","notes"].includes(page)) return;
-    event("study_page");
+    event("study_page", page.replace(/[^a-zA-Z0-9 -]/g, "").slice(0, 32));
     ping();
   };
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") ping(); });
@@ -32,7 +32,12 @@
     const pageLink = e.target.closest("[data-page]");
     if (pageLink && pageLink.dataset.page) trackPage(pageLink.dataset.page);
     const button = e.target.closest("button");
-    if (button && /quiz|practice|assessment|submit|check answer|flashcard|mark known|next question|generate/i.test(button.textContent || "")) event("study_action");
+    if (button) {
+      const label = button.textContent || "";
+      if (/complete lesson|lesson complete|finish lesson/i.test(label)) event("lesson_complete", "Completed lesson");
+      else if (/submit|check answer|mark known|next question/i.test(label)) event("exercise_submit", "Submitted or checked practice");
+      else if (/quiz|practice|assessment|flashcard|generate/i.test(label)) event("study_action", "Started or used practice");
+    }
   }, true);
 
   const nav = document.getElementById("navigation"), content = document.getElementById("pageContent"), crumb = document.getElementById("crumb");
